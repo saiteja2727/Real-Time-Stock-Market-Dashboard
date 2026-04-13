@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title id="page-title">Stock Analysis — ShareSense</title>
+  <meta name="description" content="Detailed stock analysis with fundamentals, sentiment, AI recommendation and price history." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/main.css" />
+  <style>
+    .stock-detail-layout {
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      gap: 1.5rem;
+      align-items: start;
+    }
+    .stock-main-col { display: flex; flex-direction: column; gap: 1.5rem; }
+    .stock-side-col { display: flex; flex-direction: column; gap: 1.5rem; position: sticky; top: 80px; }
+    .fin-tabs-content > div { display: none; }
+    .fin-tabs-content > div.active { display: block; }
+    .ratios-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 0.75rem; }
+    .growth-row {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.75rem 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.875rem;
+    }
+    .growth-row:last-child { border-bottom: none; }
+    .growth-label { flex: 1; color: var(--text-secondary); }
+    .growth-val { font-weight: 700; min-width: 60px; text-align: right; }
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      font-weight: 500;
+      margin-bottom: 1.25rem;
+      cursor: pointer;
+      transition: color var(--duration) var(--ease);
+    }
+    .back-btn:hover { color: var(--text-primary); }
+    @media (max-width: 900px) {
+      .stock-detail-layout { grid-template-columns: 1fr; }
+      .stock-side-col { position: static; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar">
+  <a href="index.html" class="navbar-brand">
+    <div class="logo-icon">📈</div>
+    ShareSense
+  </a>
+  <div class="navbar-nav">
+    <a href="index.html" class="nav-link">Dashboard</a>
+    <a href="watchlist.html" class="nav-link">Watchlist</a>
+    <a href="compare.html" class="nav-link">Compare</a>
+  </div>
+  <div class="navbar-search">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="nav-search-input" placeholder="Search stocks…" autocomplete="off" />
+    <div class="search-dropdown" id="nav-search-dropdown"></div>
+  </div>
+  <div class="navbar-actions">
+    <button class="btn btn-outline btn-sm" id="watchlist-btn" onclick="toggleWatchlist()">+ Watchlist</button>
+    <button class="btn-theme" id="theme-btn" onclick="toggleTheme()">☀️</button>
+  </div>
+</nav>
+
+<main>
+  <div class="container">
+    <div class="page-content">
+
+      <!-- Back -->
+      <div class="back-btn" onclick="history.back()">← Back to Dashboard</div>
+
+      <!-- Loading state -->
+      <div id="loading-state" style="display:flex; flex-direction:column; align-items:center; gap:1.5rem; padding:4rem 0;">
+        <div class="spinner"></div>
+        <p style="color:var(--text-muted)">Loading stock analysis…</p>
+      </div>
+
+      <!-- Error state -->
+      <div id="error-state" style="display:none; text-align:center; padding:4rem 0;">
+        <p style="font-size:2rem; margin-bottom:1rem;">⚠️</p>
+        <h2 style="margin-bottom:.5rem;">Stock Not Found</h2>
+        <p style="color:var(--text-muted); margin-bottom:1.5rem;" id="error-msg">The requested stock could not be found.</p>
+        <a href="index.html" class="btn btn-primary">← Back to Dashboard</a>
+      </div>
+
+      <!-- Main content -->
+      <div id="stock-content" style="display:none;">
+
+        <!-- Price Hero -->
+        <div class="price-hero" id="price-hero-card">
+          <div class="flex-between" style="margin-bottom:1rem; flex-wrap:wrap; gap:1rem;">
+            <div>
+              <div style="display:flex; align-items:center; gap:0.75rem; margin-bottom:0.5rem;">
+                <div id="stock-avatar-hero" class="stock-avatar" style="width:48px;height:48px;font-size:1rem;border-radius:10px;"></div>
+                <div>
+                  <div id="stock-name-hero" style="font-family:var(--font-display);font-size:1.35rem;font-weight:800;"></div>
+                  <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+                    <span id="stock-symbol-hero" style="font-size:0.8rem;color:var(--text-muted);font-weight:600;"></span>
+                    <span id="exchange-badge" class="badge badge-blue"></span>
+                    <span id="sector-badge" class="badge badge-purple"></span>
+                    <span id="cap-badge" class="badge"></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div style="text-align:right;">
+              <div class="price-main" id="current-price-hero">—</div>
+              <div class="price-change" id="price-change-hero"></div>
+            </div>
+          </div>
+
+          <!-- 52-week bar -->
+          <div class="week52-wrap">
+            <div class="week52-bar">
+              <div class="week52-fill" id="week52-fill"></div>
+              <div class="week52-dot" id="week52-dot"></div>
+            </div>
+            <div class="week52-labels">
+              <span>52W Low: <strong id="week52-low">—</strong></span>
+              <span>52W High: <strong id="week52-high">—</strong></span>
+            </div>
+          </div>
+
+          <!-- Meta row -->
+          <div class="stock-meta" id="stock-meta-row"></div>
+        </div>
+
+        <!-- Detail layout -->
+        <div class="stock-detail-layout">
+
+          <!-- LEFT COLUMN -->
+          <div class="stock-main-col">
+
+            <!-- Price Chart -->
+            <div class="chart-wrapper">
+              <div class="flex-between mb-4">
+                <div class="card-title">Price History</div>
+                <div class="tab-bar" id="period-tabs">
+                  <button class="tab-btn" onclick="changePeriod('1mo')">1M</button>
+                  <button class="tab-btn" onclick="changePeriod('3mo')">3M</button>
+                  <button class="tab-btn" onclick="changePeriod('6mo')">6M</button>
+                  <button class="tab-btn active" onclick="changePeriod('1y')">1Y</button>
+                  <button class="tab-btn" onclick="changePeriod('2y')">2Y</button>
+                  <button class="tab-btn" onclick="changePeriod('5y')">5Y</button>
+                </div>
+              </div>
+              <div class="chart-container" style="height:280px;">
+                <canvas id="price-chart"></canvas>
+              </div>
+            </div>
+
+            <!-- Fundamentals -->
+            <div class="card">
+              <div class="flex-between mb-4">
+                <div class="card-title">Fundamentals</div>
+                <div class="tab-bar" id="fin-tabs">
+                  <button class="tab-btn active" onclick="showFinTab('ratios')">Ratios</button>
+                  <button class="tab-btn" onclick="showFinTab('financials')">Statements</button>
+                  <button class="tab-btn" onclick="showFinTab('trends')">Trends</button>
+                </div>
+              </div>
+
+              <div class="fin-tabs-content">
+                <!-- Ratios -->
+                <div id="fin-tab-ratios" class="active">
+                  <div class="ratios-grid" id="ratios-grid"></div>
+                </div>
+                <!-- Statements -->
+                <div id="fin-tab-financials">
+                  <div class="chart-container" style="height:240px;">
+                    <canvas id="financial-chart"></canvas>
+                  </div>
+                  <div id="financials-table" style="margin-top:1.25rem;overflow-x:auto;"></div>
+                </div>
+                <!-- Trends -->
+                <div id="fin-tab-trends">
+                  <div id="trends-content"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Strengths & Weaknesses -->
+            <div class="grid-2 gap-4">
+              <div class="card">
+                <div class="card-title" style="color:var(--green)">💪 Strengths</div>
+                <ul class="sw-list" id="strengths-list">
+                  <li class="sw-item"><span class="sw-icon strength-icon">✓</span><span>Loading…</span></li>
+                </ul>
+              </div>
+              <div class="card">
+                <div class="card-title" style="color:var(--red)">⚠️ Weaknesses</div>
+                <ul class="sw-list" id="weaknesses-list">
+                  <li class="sw-item"><span class="sw-icon weakness-icon">✗</span><span>Loading…</span></li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- News -->
+            <div class="card">
+              <div class="flex-between mb-4">
+                <div class="card-title">Latest News</div>
+                <span class="badge badge-blue" id="news-count-badge">Loading…</span>
+              </div>
+              <div id="news-list"></div>
+            </div>
+
+          </div><!-- /main col -->
+
+          <!-- RIGHT COLUMN -->
+          <div class="stock-side-col">
+
+            <!-- AI Recommendation -->
+            <div class="rec-card">
+              <div class="rec-header">
+                <div>
+                  <div class="card-title">AI Recommendation</div>
+                  <div class="rec-badge" id="rec-overall-badge">Loading…</div>
+                </div>
+                <div style="margin-left:auto;text-align:right;">
+                  <div class="card-title">Score</div>
+                  <div id="overall-score-val" style="font-family:var(--font-display);font-size:1.6rem;font-weight:800;"></div>
+                  <div style="font-size:.7rem;color:var(--text-muted)">/100</div>
+                </div>
+              </div>
+
+              <div class="rec-horizons">
+                <div class="rec-horizon">
+                  <div class="rec-horizon-label">Short Term</div>
+                  <div class="rec-horizon-action" id="rec-short">—</div>
+                </div>
+                <div class="rec-horizon">
+                  <div class="rec-horizon-label">Mid Term</div>
+                  <div class="rec-horizon-action" id="rec-mid">—</div>
+                </div>
+                <div class="rec-horizon">
+                  <div class="rec-horizon-label">Long Term</div>
+                  <div class="rec-horizon-action" id="rec-long">—</div>
+                </div>
+              </div>
+
+              <div style="padding:1.25rem 1.5rem; border-bottom: 1px solid var(--border);">
+                <div class="card-title" style="margin-bottom:0.6rem;">AI Reasoning</div>
+                <p style="font-size:0.83rem;color:var(--text-secondary);line-height:1.6;" id="rec-reasoning">—</p>
+              </div>
+
+              <div style="padding:1.25rem 1.5rem; border-bottom: 1px solid var(--border);">
+                <div class="card-title" style="margin-bottom:0.6rem;">Future Outlook</div>
+                <div class="flex" style="align-items:center;gap:.75rem;margin-bottom:.75rem;">
+                  <span id="future-direction-icon" style="font-size:1.6rem;"></span>
+                  <span id="future-direction-text" style="font-weight:700;font-size:1rem;font-family:var(--font-display);"></span>
+                </div>
+                <p style="font-size:0.83rem;color:var(--text-secondary);line-height:1.6;" id="rec-lt-outlook">—</p>
+              </div>
+
+              <!-- Score breakdown -->
+              <div style="padding:1.25rem 1.5rem;">
+                <div class="card-title" style="margin-bottom:0.85rem;">Score Breakdown</div>
+                <div id="score-breakdown"></div>
+              </div>
+            </div>
+
+            <!-- Sentiment -->
+            <div class="card">
+              <div class="card-title">Market Sentiment</div>
+              <div style="display:flex;justify-content:center;margin:0.75rem 0;">
+                <div class="chart-container" style="height:180px;width:180px;">
+                  <canvas id="sentiment-chart"></canvas>
+                </div>
+              </div>
+              <div style="text-align:center; margin-top:0.5rem;">
+                <div style="font-family:var(--font-display);font-size:1.3rem;font-weight:800;" id="sentiment-label">—</div>
+                <div style="font-size:0.78rem;color:var(--text-muted);">Confidence: <span id="sentiment-confidence">—</span></div>
+              </div>
+              <div class="sentiment-bar" id="sentiment-bar-wrap">
+                <div class="sentiment-fill" id="sentiment-fill" style="width:50%;"></div>
+              </div>
+              <div style="margin-top:1rem;">
+                <p style="font-size:0.8rem;color:var(--text-secondary);line-height:1.5;" id="sentiment-summary">—</p>
+              </div>
+              <div id="trending-keywords" style="margin-top:0.75rem;display:flex;flex-wrap:wrap;gap:.4rem;"></div>
+            </div>
+
+            <!-- Risk & Classification -->
+            <div class="card" id="risk-card">
+              <div class="card-title">Risk &amp; Classification</div>
+              <div style="display:flex;align-items:center;gap:1rem;margin-bottom:1.25rem;">
+                <div class="badge" style="font-size:0.9rem;padding:.35rem 1rem;" id="risk-badge">—</div>
+                <div class="badge" id="cap-badge-risk">—</div>
+              </div>
+              <div id="risk-factors"></div>
+
+              <!-- Entry / Exit -->
+              <div class="card-title" style="margin:1.25rem 0 0.75rem;">Entry / Exit Zones</div>
+              <div id="zones-content"></div>
+            </div>
+
+          </div><!-- /side col -->
+
+        </div><!-- /detail layout -->
+      </div><!-- /stock-content -->
+    </div>
+  </div>
+</main>
+
+<footer class="footer">
+  <strong>ShareSense</strong> — For informational purposes only. Not financial advice.
+</footer>
+<div id="toast-container" class="toast-container"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="js/api.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/stock.js"></script>
+</body>
+</html>

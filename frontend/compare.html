@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Compare Stocks — ShareSense</title>
+  <meta name="description" content="Compare Indian stocks side-by-side with fundamentals, ratios, and radar chart visualization." />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/main.css" />
+  <style>
+    .compare-header-row { background: var(--bg-card); border-radius: var(--radius-lg); padding: 1.5rem; margin-bottom: 1.5rem; }
+    .compare-input-row { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; }
+    .compare-sym-input {
+      flex: 1;
+      min-width: 120px;
+      max-width: 180px;
+      padding: 0.6rem 1rem;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      color: var(--text-primary);
+      font-size: 0.9rem;
+      outline: none;
+      text-transform: uppercase;
+    }
+    .compare-sym-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+    .compare-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    .winner-cell { background: rgba(16,185,129,0.06); color: var(--green); font-weight: 800; }
+    @media(max-width:768px){ .compare-layout { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="index.html" class="navbar-brand"><div class="logo-icon">📈</div>ShareSense</a>
+  <div class="navbar-nav">
+    <a href="index.html" class="nav-link">Dashboard</a>
+    <a href="watchlist.html" class="nav-link">Watchlist</a>
+    <a href="compare.html" class="nav-link active">Compare</a>
+  </div>
+  <div class="navbar-actions">
+    <button class="btn-theme" id="theme-btn" onclick="toggleTheme()">☀️</button>
+  </div>
+</nav>
+
+<main>
+  <div class="container">
+    <div class="page-content">
+
+      <h1 style="font-family:var(--font-display);font-size:1.75rem;font-weight:800;margin-bottom:.5rem;">
+        Stock Comparison
+      </h1>
+      <p style="color:var(--text-secondary);margin-bottom:1.5rem;">Compare up to 5 Indian stocks side-by-side</p>
+
+      <div class="compare-header-row">
+        <div class="compare-input-row">
+          <input class="compare-sym-input" id="sym1" placeholder="RELIANCE" value="RELIANCE" />
+          <input class="compare-sym-input" id="sym2" placeholder="TCS" value="TCS" />
+          <input class="compare-sym-input" id="sym3" placeholder="INFY (optional)" />
+          <input class="compare-sym-input" id="sym4" placeholder="HDFC (optional)" />
+          <button class="btn btn-primary" onclick="runCompare()">⚖️ Compare</button>
+          <button class="btn btn-ghost" onclick="clearCompare()">Clear</button>
+        </div>
+        <div style="margin-top:.75rem;font-size:.8rem;color:var(--text-muted);">Enter NSE symbols (e.g. RELIANCE, TCS, INFY, HDFCBANK)</div>
+      </div>
+
+      <div id="compare-loading" style="display:none; text-align:center; padding:2rem;">
+        <div class="spinner" style="margin:0 auto;"></div>
+      </div>
+
+      <div id="compare-result" style="display:none;">
+        <div class="compare-layout">
+          <div style="overflow-x:auto;">
+            <table class="compare-table" id="compare-table" style="background:var(--bg-card); border-radius:var(--radius-lg); overflow:hidden;"></table>
+          </div>
+          <div class="chart-wrapper">
+            <div class="card-title" style="margin-bottom:1rem;">Performance Radar</div>
+            <div class="chart-container" style="height:320px;">
+              <canvas id="radar-chart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</main>
+
+<footer class="footer"><strong>ShareSense</strong> — For informational purposes only.</footer>
+<div id="toast-container" class="toast-container"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="js/api.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/compare.js"></script>
+</body>
+</html>

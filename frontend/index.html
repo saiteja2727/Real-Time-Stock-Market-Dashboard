@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShareSense — Indian Stock Intelligence Platform</title>
+  <meta name="description" content="Discover, analyze and get AI-powered insights on Indian stocks. NSE/BSE fundamentals, sentiment, news and smart recommendations." />
+  <meta name="theme-color" content="#0a0e1a" />
+
+  <!-- Fonts & Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- CSS -->
+  <link rel="stylesheet" href="css/main.css" />
+
+  <style>
+    .movers-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0.75rem; }
+    .news-grid   { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1rem; }
+    .news-article-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem;
+      cursor: pointer;
+      transition: all var(--duration) var(--ease);
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    .news-article-card:hover { border-color: var(--accent); transform: translateY(-3px); box-shadow: var(--shadow-md); }
+    .market-ticker {
+      overflow: hidden;
+      position: relative;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 0.5rem 0;
+      margin-bottom: 1rem;
+    }
+    .ticker-track {
+      display: flex;
+      gap: 3rem;
+      animation: ticker 30s linear infinite;
+      width: max-content;
+    }
+    .ticker-track:hover { animation-play-state: paused; }
+    @keyframes ticker { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+    .ticker-item { display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; white-space: nowrap; }
+    .ticker-sym { font-weight: 700; color: var(--text-primary); }
+    .popular-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.25rem; justify-content: center; }
+    .stock-chip {
+      padding: 0.35rem 0.9rem;
+      border-radius: var(--radius-full);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all var(--duration) var(--ease);
+    }
+    .stock-chip:hover { background: var(--accent-glow); border-color: var(--accent); color: var(--accent-light); }
+    .stats-banner {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+    .stat-banner-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+    .stat-banner-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+      flex-shrink: 0;
+    }
+    .section-block { margin-bottom: 2.5rem; }
+  </style>
+</head>
+<body>
+
+<!-- ─── Navbar ─────────────────────────────────────────────────── -->
+<nav class="navbar">
+  <a href="index.html" class="navbar-brand">
+    <div class="logo-icon">📈</div>
+    ShareSense
+  </a>
+  <div class="navbar-nav">
+    <a href="index.html" class="nav-link active" id="nav-home">Dashboard</a>
+    <a href="watchlist.html" class="nav-link" id="nav-watchlist">Watchlist</a>
+    <a href="compare.html" class="nav-link" id="nav-compare">Compare</a>
+  </div>
+  <div class="navbar-search">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="nav-search-input" placeholder="Search stocks…" autocomplete="off" />
+    <div class="search-dropdown" id="nav-search-dropdown"></div>
+  </div>
+  <div class="navbar-actions">
+    <button class="btn-theme" id="theme-btn" title="Toggle theme" onclick="toggleTheme()">☀️</button>
+  </div>
+</nav>
+
+<!-- ─── Main ───────────────────────────────────────────────────── -->
+<main>
+  <div class="container">
+    <div class="page-content">
+
+      <!-- Hero -->
+      <section class="hero">
+        <h1 class="hero-title">
+          Smart Insights for<br/><span>Indian Markets</span>
+        </h1>
+        <p class="hero-subtitle">
+          AI-powered fundamentals, sentiment analysis, and buy/sell recommendations for NSE &amp; BSE stocks.
+        </p>
+
+        <!-- Search -->
+        <div class="search-box" id="hero-search-box">
+          <div class="search-input-wrap">
+            <span class="search-icon-large">🔍</span>
+            <input
+              type="text"
+              id="hero-search-input"
+              class="search-input"
+              placeholder="Search by company name or symbol (e.g. RELIANCE, TCS, INFY)…"
+              autocomplete="off"
+            />
+            <button class="btn btn-primary search-btn btn-sm" onclick="heroSearch()">Search</button>
+          </div>
+          <div class="search-dropdown" id="hero-search-dropdown"></div>
+        </div>
+
+        <!-- Popular chips -->
+        <div class="popular-chips" id="popular-chips"></div>
+      </section>
+
+      <!-- Market Ticker -->
+      <div class="market-ticker">
+        <div class="ticker-track" id="ticker-track">
+          <span class="ticker-item"><span class="ticker-sym">Loading market data…</span></span>
+        </div>
+      </div>
+
+      <!-- Stats Banner -->
+      <div class="stats-banner">
+        <div class="stat-banner-card">
+          <div class="stat-banner-icon" style="background:rgba(59,130,246,0.15)">📊</div>
+          <div>
+            <div class="metric-label">NSE Stocks</div>
+            <div class="metric-value">2,000+</div>
+          </div>
+        </div>
+        <div class="stat-banner-card">
+          <div class="stat-banner-icon" style="background:rgba(16,185,129,0.15)">🤖</div>
+          <div>
+            <div class="metric-label">AI Engine</div>
+            <div class="metric-value">Real-Time</div>
+          </div>
+        </div>
+        <div class="stat-banner-card">
+          <div class="stat-banner-icon" style="background:rgba(245,158,11,0.15)">📰</div>
+          <div>
+            <div class="metric-label">News Sources</div>
+            <div class="metric-value">ET, MC, Mint</div>
+          </div>
+        </div>
+        <div class="stat-banner-card">
+          <div class="stat-banner-icon" style="background:rgba(139,92,246,0.15)">🎯</div>
+          <div>
+            <div class="metric-label">Analysis</div>
+            <div class="metric-value">Explainable</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top Gainers & Losers -->
+      <div class="grid-2 gap-4 section-block">
+        <!-- Gainers -->
+        <div>
+          <div class="section-header">
+            <div class="section-title">
+              <span class="dot" style="background:var(--green)"></span>
+              Top Gainers
+            </div>
+            <span class="badge badge-green">Today</span>
+          </div>
+          <div class="movers-grid" id="gainers-grid">
+            <!-- Skeleton -->
+            <div class="skeleton" style="height:64px; border-radius:12px;"></div>
+            <div class="skeleton" style="height:64px; border-radius:12px;"></div>
+            <div class="skeleton" style="height:64px; border-radius:12px;"></div>
+            <div class="skeleton" style="height:64px; border-radius:12px;"></div>
+          </div>
+        </div>
+
+        <!-- Losers -->
+        <div>
+          <div class="section-header">
+            <div class="section-title">
+              <span class="dot" style="background:var(--red)"></span>
+              Top Losers
+            </div>
+            <span class="badge badge-red">Today</span>
+          </div>
+          <div class="movers-grid" id="losers-grid">
+            <div class="skeleton" style="height:64px; border-radius:12px;"></div>
+            <div class="skeleton" style="height:64px; border-radius:12px;"></div>
+            <div class="skeleton" style="height:64px; border-radius:12px;"></div>
+            <div class="skeleton" style="height:64px; border-radius:12px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Market News -->
+      <div class="section-block">
+        <div class="section-header">
+          <div class="section-title"><span class="dot"></span> Market News</div>
+          <span class="badge badge-blue">Live Feed</span>
+        </div>
+        <div class="news-grid" id="market-news-grid">
+          <div class="skeleton" style="height:160px; border-radius:18px;"></div>
+          <div class="skeleton" style="height:160px; border-radius:18px;"></div>
+          <div class="skeleton" style="height:160px; border-radius:18px;"></div>
+        </div>
+      </div>
+
+    </div><!-- /page-content -->
+  </div><!-- /container -->
+</main>
+
+<footer class="footer">
+  <strong>ShareSense</strong> — Indian Stock Intelligence Platform &nbsp;|&nbsp; For informational purposes only. Not financial advice.
+  <br/><span style="opacity:.5">Data: NSE/BSE via yfinance &amp; curated sources</span>
+</footer>
+
+<div id="toast-container" class="toast-container"></div>
+
+<!-- Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="js/api.js"></script>
+<script src="js/dashboard.js"></script>
+</body>
+</html>
